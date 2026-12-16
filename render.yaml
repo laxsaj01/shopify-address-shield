@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: shopify-address-shield
+    runtime: node
+    plan: free
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3080"
+      - key: SHOPIFY_API_VERSION
+        value: "2026-10"
+      - key: ADDRESS_PROVIDER
+        value: auto
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: SHOPIFY_API_KEY
+        sync: false
+      - key: SHOPIFY_API_SECRET
+        sync: false
+      - key: GOOGLE_ADDRESS_VALIDATION_API_KEY
+        sync: false
+      - key: SMARTY_AUTH_ID
+        sync: false
+      - key: SMARTY_AUTH_TOKEN
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

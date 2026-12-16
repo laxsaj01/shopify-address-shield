@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Address Shield &amp; Surcharge Guard — Shopify Admin</title>
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --blue:#1d4ed8; --green:#059669; --amber:#d97706; --red:#dc2626; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+    h1 { font-size:20px; margin:0; }
+    .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+    .pill { background:#eff6ff; color:var(--blue); border:1px solid #bfdbfe; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+    .grid { display:grid; grid-template-columns: repeat(4,1fr); gap:14px; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+    .stat-num { font-size:24px; font-weight:800; }
+    .stat-lbl { font-size:12px; color:var(--muted); margin-top:4px; }
+    .cols { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+    label.chk { display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px; cursor:pointer; }
+    input[type="text"], select { width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; margin-bottom:8px; }
+    .btn { background:var(--blue); color:#fff; border:0; padding:9px 14px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
+    .btn-outline { background:#fff; color:var(--ink); border:1px solid #cbd5e1; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); }
+    th { font-size:11px; text-transform:uppercase; color:var(--muted); letter-spacing:0.04em; }
+    .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .tag-VALID,.tag-FIXED { background:#ecfdf5; color:var(--green); }
+    .tag-WARNING { background:#fffbeb; color:var(--amber); }
+    .tag-INVALID { background:#fef2f2; color:var(--red); }
+    @media (max-width:860px){ .grid { grid-template-columns:repeat(2,1fr); } .cols { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🛡️ Address Shield &amp; Shipping Surcharge Guard</h1>
+        <div class="sub">Store: <strong id="shop-name">loading...</strong> &bull; Works on Basic, Shopify, Advanced &amp; Plus</div>
+      </div>
+      <div class="pill" id="plan-pill">Free Audit (0 / 25)</div>
+    </header>
+
+    <div id="auth-banner" class="card" style="display:none;background:#fffbeb;border-color:#fde68a;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <strong>Store OAuth Connection Required for Live Orders</strong>
+        <div class="sub">Connect <span id="auth-shop-lbl"></span> to enable 30-day real order scanning, order tagging, and fulfillment holds.</div>
+      </div>
+      <a id="auth-connect-btn" class="btn" href="#" target="_top" style="text-decoration:none;">Connect Store (OAuth)</a>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="stat-num" id="st-scanned">0</div><div class="stat-lbl">30-Day Orders Scanned</div></div>
+      <div class="card"><div class="stat-num" id="st-flagged">0</div><div class="stat-lbl">Flagged Address Risks</div></div>
+      <div class="card"><div class="stat-num" id="st-risk" style="color:var(--red);">$0</div><div class="stat-lbl">Est. Carrier Penalty Risk</div></div>
+      <div class="card"><div class="stat-num" id="st-held">0</div><div class="stat-lbl">Live Orders Protected</div></div>
+    </div>
+
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <strong>5-Minute Quick Win: 30-Day Historical Order Risk Scan</strong>
+        <div class="sub">Detects missing unit/apt numbers, P.O. Boxes, invalid ZIPs, and label truncation risks in recent orders.</div>
+      </div>
+      <button class="btn" id="scan-btn">Run 30-Day Risk Scan</button>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <h2 style="font-size:15px;margin:0 0 12px;">Protection &amp; Fulfillment Hold Rules</h2>
+        <label class="chk"><input type="checkbox" id="r-hold-invalid" /> Auto-hold fulfillment on invalid / undeliverable addresses</label>
+        <label class="chk"><input type="checkbox" id="r-hold-unit" /> Auto-hold fulfillment on missing apartment / suite / unit</label>
+        <label class="chk"><input type="checkbox" id="r-hold-pobox" /> Auto-hold P.O. Box / APO / FPO orders</label>
+        <label class="chk"><input type="checkbox" id="r-tag-res" /> Tag Residential (RDI) orders for surcharge visibility</label>
+        <button class="btn" id="save-rules-btn">Save Rules</button>
+        <span id="rules-msg" class="sub" style="margin-left:8px;"></span>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:15px;margin:0 0 12px;">Live Address Validator Sandbox</h2>
+        <input type="text" id="t-addr1" placeholder="Street line 1 (e.g. 350 Fifth Ave Apt)" value="350 Fifth Ave Apt" />
+        <input type="text" id="t-addr2" placeholder="Apt / Suite (optional)" />
+        <div style="display:grid;grid-template-columns:1fr 90px 100px;gap:8px;">
+          <input type="text" id="t-city" placeholder="City" value="New York" />
+          <input type="text" id="t-state" placeholder="State" value="NY" />
+          <input type="text" id="t-zip" placeholder="ZIP" value="10118" />
+        </div>
+        <button class="btn btn-outline" id="test-btn">Validate Address</button>
+        <pre id="test-out" style="background:#f8fafc;border:1px solid var(--line);padding:10px;border-radius:8px;font-size:11.5px;overflow:auto;max-height:130px;margin:10px 0 0;"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:15px;margin:0 0 12px;">Plans &amp; Monthly Validation Allowance</h2>
+      <div class="grid" style="margin-bottom:0;" id="plans-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:15px;margin:0 0 12px;">Recent Order Validations</h2>
+      <table>
+        <thead>
+          <tr><th>Order</th><th>Address</th><th>Status</th><th>RDI</th><th>Hold</th><th>Customer Fix</th></tr>
+        </thead>
+        <tbody id="val-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const shop = params.get('shop') || 'demo-store.myshopify.com';
+    document.getElementById('shop-name').textContent = shop;
+
+    async function loadDashboard() {
+      const res = await fetch('/api/dashboard?shop=' + encodeURIComponent(shop));
+      const d = await res.json();
+      const authBanner = document.getElementById('auth-banner');
+      if (d.needsAuth) {
+        authBanner.style.display = 'flex';
+        document.getElementById('auth-shop-lbl').textContent = d.shop;
+        document.getElementById('auth-connect-btn').href = d.authUrl;
+      } else {
+        authBanner.style.display = 'none';
+      }
+      document.getElementById('plan-pill').textContent = `${d.plan.name} (${d.validationsUsed} / ${d.plan.monthlyLimit})`;
+      renderPlans(d.plans, d.planTier, d.needsAuth);
+      document.getElementById('r-hold-invalid').checked = d.rules.autoHoldInvalid;
+      document.getElementById('r-hold-unit').checked = d.rules.autoHoldMissingUnit;
+      document.getElementById('r-hold-pobox').checked = d.rules.autoHoldPoBox;
+      document.getElementById('r-tag-res').checked = d.rules.tagResidentialSurcharge;
+
+      if (d.latestScan) {
+        document.getElementById('st-scanned').textContent = d.latestScan.scanned_orders;
+        document.getElementById('st-flagged').textContent = d.latestScan.flagged_orders;
+        document.getElementById('st-risk').textContent = '$' + d.latestScan.estimated_risk_usd;
+      }
+      const heldCount = (d.validations || []).filter((v) => v.holdApplied).length;
+      document.getElementById('st-held').textContent = heldCount;
+
+      const tbody = document.getElementById('val-tbody');
+      if (!d.validations || d.validations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No orders validated yet. Orders will appear here automatically via orders/create webhook.</td></tr>';
+      } else {
+        tbody.innerHTML = d.validations.map((v) => `
+          <tr>
+            <td><strong>${v.order_name}</strong></td>
+            <td>${v.originalAddress.address1 || ''}, ${v.originalAddress.city || ''} ${v.originalAddress.zip || ''}</td>
+            <td><span class="tag tag-${v.status}">${v.status}</span></td>
+            <td>${v.rdi}</td>
+            <td>${v.holdApplied ? 'HELD' : 'Clear'}</td>
+            <td><a href="/fix/${v.fix_token}" target="_blank">Fix Link</a></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    document.getElementById('scan-btn').addEventListener('click', async () => {
+      await fetch('/api/scan-history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop })
+      });
+      function renderPlans(plans, currentTier, needsAuth) {
+      const grid = document.getElementById('plans-grid');
+      if (!plans) return;
+      grid.innerHTML = Object.entries(plans).map(([tier, p]) => {
+        const active = tier === currentTier;
+        return `
+          <div class="card" style="margin:0;border-color:${active ? 'var(--blue)' : 'var(--line)'};">
+            <div style="font-weight:700;font-size:14px;">${p.name}</div>
+            <div style="font-size:20px;font-weight:800;margin:6px 0;">$${p.priceUsd}<span class="sub">/mo</span></div>
+            <div class="sub" style="margin-bottom:10px;">Up to ${p.monthlyLimit} orders/mo</div>
+            <button class="btn ${active ? 'btn-outline' : ''}" ${active || needsAuth ? 'disabled' : ''} onclick="subscribePlan('${tier}')" style="width:100%;">
+              ${active ? 'Current Plan' : 'Select Plan'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function subscribePlan(planTier) {
+      const res = await fetch('/api/billing/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop, planTier })
+      });
+      const data = await res.json();
+      if (data.confirmationUrl) {
+        window.top.location.href = data.confirmationUrl;
+      } else {
+        loadDashboard();
+      }
+    }
+
+    loadDashboard();
+    });
+
+    document.getElementById('save-rules-btn').addEventListener('click', async () => {
+      const rules = {
+        autoHoldInvalid: document.getElementById('r-hold-invalid').checked,
+        autoHoldMissingUnit: document.getElementById('r-hold-unit').checked,
+        autoHoldPoBox: document.getElementById('r-hold-pobox').checked,
+        tagResidentialSurcharge: document.getElementById('r-tag-res').checked
+      };
+      await fetch('/api/rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop, rules })
+      });
+      document.getElementById('rules-msg').textContent = 'Saved!';
+      setTimeout(() => (document.getElementById('rules-msg').textContent = ''), 2000);
+    });
+
+    document.getElementById('test-btn').addEventListener('click', async () => {
+      const address = {
+        address1: document.getElementById('t-addr1').value,
+        address2: document.getElementById('t-addr2').value,
+        city: document.getElementById('t-city').value,
+        provinceCode: document.getElementById('t-state').value,
+        zip: document.getElementById('t-zip').value,
+        countryCode: 'US'
+      };
+      const res = await fetch('/api/validate-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop, address })
+      });
+      const data = await res.json();
+      document.getElementById('test-out').textContent = JSON.stringify(data, null, 2);
+    });
+
+    function renderPlans(plans, currentTier, needsAuth) {
+      const grid = document.getElementById('plans-grid');
+      if (!plans) return;
+      grid.innerHTML = Object.entries(plans).map(([tier, p]) => {
+        const active = tier === currentTier;
+        return `
+          <div class="card" style="margin:0;border-color:${active ? 'var(--blue)' : 'var(--line)'};">
+            <div style="font-weight:700;font-size:14px;">${p.name}</div>
+            <div style="font-size:20px;font-weight:800;margin:6px 0;">$${p.priceUsd}<span class="sub">/mo</span></div>
+            <div class="sub" style="margin-bottom:10px;">Up to ${p.monthlyLimit} orders/mo</div>
+            <button class="btn ${active ? 'btn-outline' : ''}" ${active || needsAuth ? 'disabled' : ''} onclick="subscribePlan('${tier}')" style="width:100%;">
+              ${active ? 'Current Plan' : 'Select Plan'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function subscribePlan(planTier) {
+      const res = await fetch('/api/billing/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop, planTier })
+      });
+      const data = await res.json();
+      if (data.confirmationUrl) {
+        window.top.location.href = data.confirmationUrl;
+      } else {
+        loadDashboard();
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

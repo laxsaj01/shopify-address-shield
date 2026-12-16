@@ -1,0 +1,24 @@
+{
+  "name": "shopify-address-shield",
+  "version": "1.0.0",
+  "description": "Carrier-Standard Address Validator, Fulfillment Hold & Shipping Surcharge Shield for Shopify (Basic, Shopify, Advanced & Plus).",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "shopify",
+    "address-validation",
+    "dpv",
+    "rdi",
+    "fulfillment-hold",
+    "shipping-surcharge"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
