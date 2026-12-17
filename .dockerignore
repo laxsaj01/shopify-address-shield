@@ -1,0 +1,7 @@
+node_modules
+.env
+.shopify
+data
+test
+extensions
+.git
